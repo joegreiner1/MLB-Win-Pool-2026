@@ -7,57 +7,85 @@
 *{box-sizing:border-box;margin:0;padding:0}
 @keyframes spin{to{transform:rotate(360deg)}}
 body{background:#0d1b2a;color:#e8edf3;font-family:system-ui,sans-serif;min-height:100vh}
+table{border-collapse:collapse;width:100%}
 </style>
 </head><body>
 <div id="root"></div>
 <script>
 
-/* ── DRAFT (hardcoded forever) ─────────────────────────────────── */
-var DRAFT=[
+/* ══════════════════════════════════════════════════════════════════
+   MLB WIN POOL 2026 — Second-Half Redraft edition
+   -------------------------------------------------------------------
+   HOW SCORING WORKS
+   - FIRST HALF is LOCKED. Each player's first-half score = the sum of
+     their 4 first-half teams' wins AT THE ALL-STAR BREAK. Those break
+     numbers are hard-coded below (BREAK), so they are permanent and
+     identical for every player, on every device.
+   - SECOND HALF is LIVE. For any team, second-half wins =
+     (its current total wins from MLB) minus (its wins at the break).
+   - A player's TOTAL = first-half locked + second-half live.
+   Break snapshot captured at the 2026 All-Star break (Jul 14),
+   standings as of the first-half recap on Jul 16, 2026.
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── TEAMS: division + break record (bw = break wins, bl = break losses) ── */
+var TEAMS=[
+  {n:"NY Yankees",           d:"AL East",    bw:54,bl:42},
+  {n:"Tampa Bay Rays",       d:"AL East",    bw:56,bl:38},
+  {n:"Toronto Blue Jays",    d:"AL East",    bw:45,bl:51},
+  {n:"Baltimore Orioles",    d:"AL East",    bw:46,bl:51},
+  {n:"Boston Red Sox",       d:"AL East",    bw:46,bl:48},
+  {n:"Chicago White Sox",    d:"AL Central", bw:50,bl:45},
+  {n:"Cleveland Guardians",  d:"AL Central", bw:51,bl:46},
+  {n:"Minnesota Twins",      d:"AL Central", bw:48,bl:49},
+  {n:"Detroit Tigers",       d:"AL Central", bw:44,bl:52},
+  {n:"Kansas City Royals",   d:"AL Central", bw:38,bl:59},
+  {n:"Seattle Mariners",     d:"AL West",    bw:48,bl:49},
+  {n:"Athletics",            d:"AL West",    bw:41,bl:55},
+  {n:"Texas Rangers",        d:"AL West",    bw:49,bl:47},
+  {n:"Houston Astros",       d:"AL West",    bw:47,bl:51},
+  {n:"Los Angeles Angels",   d:"AL West",    bw:38,bl:59},
+  {n:"Atlanta Braves",       d:"NL East",    bw:55,bl:40},
+  {n:"Philadelphia Phillies",d:"NL East",    bw:54,bl:43},
+  {n:"Washington Nationals", d:"NL East",    bw:48,bl:49},
+  {n:"Miami Marlins",        d:"NL East",    bw:52,bl:45},
+  {n:"NY Mets",              d:"NL East",    bw:40,bl:57},
+  {n:"Milwaukee Brewers",    d:"NL Central", bw:59,bl:37},
+  {n:"St. Louis Cardinals",  d:"NL Central", bw:50,bl:45},
+  {n:"Chicago Cubs",         d:"NL Central", bw:54,bl:42},
+  {n:"Pittsburgh Pirates",   d:"NL Central", bw:50,bl:47},
+  {n:"Cincinnati Reds",      d:"NL Central", bw:43,bl:52},
+  {n:"LA Dodgers",           d:"NL West",    bw:61,bl:36},
+  {n:"San Diego Padres",     d:"NL West",    bw:48,bl:48},
+  {n:"Arizona Diamondbacks", d:"NL West",    bw:49,bl:47},
+  {n:"San Francisco Giants", d:"NL West",    bw:41,bl:55},
+  {n:"Colorado Rockies",     d:"NL West",    bw:39,bl:59}
+];
+
+/* ── FIRST-HALF rosters (LOCKED — used only for first-half score) ── */
+var DRAFT1=[
   {name:"Joe",    teams:["LA Dodgers","Milwaukee Brewers","Texas Rangers","Miami Marlins"]},
   {name:"Jim",    teams:["Atlanta Braves","Baltimore Orioles","Tampa Bay Rays","St. Louis Cardinals"]},
   {name:"Rob",    teams:["NY Yankees","Cincinnati Reds","Detroit Tigers","Athletics"]},
   {name:"Cook",   teams:["NY Mets","San Diego Padres","Kansas City Royals","Washington Nationals"]},
   {name:"Hege",   teams:["Philadelphia Phillies","Houston Astros","Cleveland Guardians","Pittsburgh Pirates"]},
   {name:"Casson", teams:["Chicago Cubs","Boston Red Sox","San Francisco Giants","Los Angeles Angels"]},
-  {name:"Mads",   teams:["Seattle Mariners","Minnesota Twins","Toronto Blue Jays","Arizona Diamondbacks"]},
+  {name:"Mads",   teams:["Seattle Mariners","Minnesota Twins","Toronto Blue Jays","Arizona Diamondbacks"]}
 ];
 
-/* ── TEAM DATA (Vegas lines) ───────────────────────────────────── */
-var TEAMS=[
-  {n:"LA Dodgers",      w:102.5,d:"NL West",   ou:"UNDER"},
-  {n:"Atlanta Braves",  w:87.5, d:"NL East",   ou:"UNDER"},
-  {n:"NY Yankees",      w:90.5, d:"AL East",   ou:"MIXED"},
-  {n:"NY Mets",         w:90.5, d:"NL East",   ou:"MIXED"},
-  {n:"Baltimore Orioles",w:85.5,d:"AL East",   ou:"UNDER"},
-  {n:"Philadelphia Phillies",w:89.5,d:"NL East",ou:"OVER"},
-  {n:"Houston Astros",  w:86.5, d:"AL West",   ou:"UNDER"},
-  {n:"Tampa Bay Rays",  w:78.5, d:"AL East",   ou:"OVER"},
-  {n:"Cleveland Guardians",w:79.5,d:"AL Central",ou:"UNDER"},
-  {n:"San Diego Padres",w:83.5, d:"NL West",   ou:"MIXED"},
-  {n:"Milwaukee Brewers",w:84.5,d:"NL Central",ou:"OVER"},
-  {n:"Texas Rangers",   w:84.5, d:"AL West",   ou:"UNDER"},
-  {n:"Chicago Cubs",    w:89.5, d:"NL Central",ou:"OVER"},
-  {n:"Seattle Mariners",w:90.5, d:"AL West",   ou:"OVER"},
-  {n:"Minnesota Twins", w:72.5, d:"AL Central",ou:"OVER"},
-  {n:"Toronto Blue Jays",w:88.5,d:"AL East",   ou:"OVER"},
-  {n:"Boston Red Sox",  w:87.5, d:"AL East",   ou:"OVER"},
-  {n:"San Francisco Giants",w:80.5,d:"NL West", ou:"MIXED"},
-  {n:"Arizona Diamondbacks",w:80.5,d:"NL West", ou:"UNDER"},
-  {n:"St. Louis Cardinals",w:69.5,d:"NL Central",ou:"UNDER"},
-  {n:"Cincinnati Reds", w:80.5, d:"NL Central",ou:"OVER"},
-  {n:"Kansas City Royals",w:82.5,d:"AL Central",ou:"UNDER"},
-  {n:"Detroit Tigers",  w:87.5, d:"AL Central",ou:"OVER"},
-  {n:"Los Angeles Angels",w:70.5,d:"AL West",  ou:"OVER"},
-  {n:"Pittsburgh Pirates",w:78.5,d:"NL Central",ou:"MIXED"},
-  {n:"Miami Marlins",   w:73.5, d:"NL East",   ou:"UNDER"},
-  {n:"Washington Nationals",w:64.5,d:"NL East", ou:"UNDER"},
-  {n:"Athletics",       w:76.5, d:"AL West",   ou:"UNDER"},
-  {n:"Chicago White Sox",w:67.5,d:"AL Central",ou:"OVER"},
-  {n:"Colorado Rockies",w:54.5, d:"NL West",   ou:"OVER"},
+/* ── SECOND-HALF rosters (LIVE — tracked from the break onward) ── */
+var DRAFT2=[
+  {name:"Joe",    teams:["Milwaukee Brewers","Miami Marlins","San Diego Padres","Kansas City Royals"]},
+  {name:"Jim",    teams:["NY Yankees","Cleveland Guardians","Houston Astros","Washington Nationals"]},
+  {name:"Rob",    teams:["Tampa Bay Rays","Boston Red Sox","Minnesota Twins","Athletics"]},
+  {name:"Cook",   teams:["LA Dodgers","St. Louis Cardinals","Arizona Diamondbacks","Los Angeles Angels"]},
+  {name:"Hege",   teams:["Philadelphia Phillies","Texas Rangers","Pittsburgh Pirates","NY Mets"]},
+  {name:"Casson", teams:["Chicago Cubs","Seattle Mariners","Toronto Blue Jays","Cincinnati Reds"]},
+  {name:"Mads",   teams:["Atlanta Braves","Chicago White Sox","Detroit Tigers","Baltimore Orioles"]}
 ];
+/* Two teams go undrafted in the second half: San Francisco Giants, Colorado Rockies. */
 
-/* MLB Stats API team ID → our name */
+/* MLB Stats API team ID → our team name */
 var MLB_ID={
   109:"Arizona Diamondbacks", 133:"Athletics",       144:"Atlanta Braves",
   110:"Baltimore Orioles",    111:"Boston Red Sox",  112:"Chicago Cubs",
@@ -71,7 +99,7 @@ var MLB_ID={
   140:"Texas Rangers",        141:"Toronto Blue Jays",120:"Washington Nationals"
 };
 
-/* ── COLOURS ───────────────────────────────────────────────────── */
+/* ── COLOURS ── */
 var C={
   N:"#0d1b2a",N2:"#162232",N3:"#1e2f44",N4:"#253650",
   G:"#e8a020",G2:"#f5c842",
@@ -79,117 +107,153 @@ var C={
   GR:"#22c55e",RD:"#ef4444",AM:"#f59e0b"
 };
 
-/* ── HELPERS ───────────────────────────────────────────────────── */
-function gt(n){for(var i=0;i<TEAMS.length;i++)if(TEAMS[i].n===n)return TEAMS[i];return null;}
-function initW(){var w={};for(var i=0;i<TEAMS.length;i++)w[TEAMS[i].n]=0;return w;}
-function tw(p,w){var s=0;for(var i=0;i<p.teams.length;i++)s+=(w[p.teams[i]]||0);return s;}
+/* ── DERIVED LOOKUPS ── */
+var TEAM_BY_NAME={}, BREAK={}, SH_OWNER={};
+TEAMS.forEach(function(t){ TEAM_BY_NAME[t.n]=t; BREAK[t.n]={w:t.bw,l:t.bl}; });
+DRAFT2.forEach(function(p){ p.teams.forEach(function(tn){ SH_OWNER[tn]=p.name; }); });
+
+var DIVS=["AL East","AL Central","AL West","NL East","NL Central","NL West"];
+
+/* ── HELPERS ── */
 function mk(tag,css,txt){var e=document.createElement(tag);if(css)Object.assign(e.style,css);if(txt!==undefined)e.textContent=txt;return e;}
 function dv(css,txt){return mk("div",css,txt);}
 function sp(css,txt){return mk("span",css,txt);}
+function td(css,txt){return mk("td",css,txt);}
+function th(css,txt){return mk("th",css,txt);}
 
-function paceColor(tn,wins,gp){
-  if(!gp)return null;
-  var td=gt(tn);if(!td)return null;
-  var diff=(wins[tn]||0)-(gp/162)*td.w;
-  return diff>1?C.GR:diff<-1?C.RD:C.AM;
-}
-function paceDot(tn,wins,gp){
-  var col=paceColor(tn,wins,gp);if(!col)return null;
-  var d=sp({display:"inline-block",width:"7px",height:"7px",borderRadius:"50%",background:col,flexShrink:0,marginRight:"2px"});
-  return d;
-}
-function paceLabel(tn,wins,gp){
-  if(!gp)return "";
-  var td=gt(tn);if(!td)return "";
-  var diff=(wins[tn]||0)-(gp/162)*td.w;
-  return(diff>=0?"+":"")+diff.toFixed(1);
-}
+function initBreakMap(field){var o={};TEAMS.forEach(function(t){o[t.n]=(field==="w"?t.bw:t.bl);});return o;}
 
-/* ── STATE (localStorage — persists in each browser) ──────────── */
-var STATE={view:"standings",fetching:false,fStatus:"",fMsg:"",wins:initW(),gp:0,lu:null};
-var SKEY="mlb26_gh";
+/* First-half LOCKED score for a player (sum of their first-half teams' break wins) */
+function fhLocked(name){
+  var s=0;
+  for(var i=0;i<DRAFT1.length;i++){
+    if(DRAFT1[i].name===name){
+      DRAFT1[i].teams.forEach(function(tn){ s+=(BREAK[tn]?BREAK[tn].w:0); });
+      return s;
+    }
+  }
+  return 0;
+}
+/* Second-half wins/losses for a single team = current total minus break total (never below 0) */
+function shWins(tn){ return Math.max(0,(STATE.cur.w[tn]||0)-(BREAK[tn]?BREAK[tn].w:0)); }
+function shLoss(tn){ return Math.max(0,(STATE.cur.l[tn]||0)-(BREAK[tn]?BREAK[tn].l:0)); }
+/* Second-half live wins for a player (sum over their second-half teams) */
+function shLive(name){
+  var s=0;
+  for(var i=0;i<DRAFT2.length;i++){ if(DRAFT2[i].name===name){ DRAFT2[i].teams.forEach(function(tn){ s+=shWins(tn); }); return s; } }
+  return 0;
+}
+function sh2Teams(name){ for(var i=0;i<DRAFT2.length;i++){ if(DRAFT2[i].name===name)return DRAFT2[i].teams; } return []; }
+
+/* Roster deltas (only meaningful when the matching delta data loaded OK) */
+function rosterDelta(name,map){ var s=0; sh2Teams(name).forEach(function(tn){ s+=(map[tn]||0); }); return s; }
+
+/* ── STATE (localStorage; live data re-syncs, so this is just a cache) ── */
+var STATE={
+  view:"standings",
+  fetching:false, fStatus:"", fMsg:"",
+  cur:{ w:initBreakMap("w"), l:initBreakMap("l"), gp:{} },  /* defaults to break so board shows locked FH before first sync */
+  lu:null,
+  deltas:{ day:{}, week:{}, dayOK:false, weekOK:false }
+};
+var SKEY="mlb26_sh";  /* new key so the first-half version's cache never collides */
 
 function saveState(){
-  try{localStorage.setItem(SKEY,JSON.stringify({wins:STATE.wins,gp:STATE.gp,lu:STATE.lu}));}catch(e){}
+  try{ localStorage.setItem(SKEY,JSON.stringify({cur:STATE.cur,lu:STATE.lu,deltas:STATE.deltas})); }catch(e){}
 }
 function loadState(){
   try{
     var raw=localStorage.getItem(SKEY);
     if(raw){
       var d=JSON.parse(raw);
-      if(d.wins)STATE.wins=Object.assign(initW(),d.wins);
-      if(typeof d.gp==="number")STATE.gp=d.gp;
+      if(d.cur){
+        STATE.cur.w=Object.assign(initBreakMap("w"),d.cur.w||{});
+        STATE.cur.l=Object.assign(initBreakMap("l"),d.cur.l||{});
+        STATE.cur.gp=d.cur.gp||{};
+      }
       if(d.lu)STATE.lu=d.lu;
+      if(d.deltas)STATE.deltas=d.deltas;
     }
   }catch(e){}
   render();
 }
 
-/* ── SYNC — direct MLB Stats API (works on GitHub Pages) ──────── */
+/* ── MLB API ── */
+function fmtDate(dt){ var y=dt.getFullYear(),m=("0"+(dt.getMonth()+1)).slice(-2),d=("0"+dt.getDate()).slice(-2); return y+"-"+m+"-"+d; }
+function daysAgo(k){ return new Date(Date.now()-k*86400000); }
+
+async function apiStandings(dateStr){
+  var url="https://statsapi.mlb.com/api/v1/standings?leagueId=103,104&season=2026&standingsTypes=regularSeason"+(dateStr?("&date="+dateStr):"");
+  var res=await fetch(url);
+  if(!res.ok)throw new Error("HTTP "+res.status);
+  var data=await res.json();
+  var w={},l={},gp={},n=0;
+  data.records.forEach(function(division){
+    division.teamRecords.forEach(function(r){
+      var name=MLB_ID[r.team.id];
+      if(name && BREAK[name]!==undefined){ w[name]=r.wins||0; l[name]=r.losses||0; gp[name]=r.gamesPlayed||0; n++; }
+    });
+  });
+  if(n<30)throw new Error("only got "+n+" teams");
+  return {w:w,l:l,gp:gp,n:n};
+}
+
 async function doRefresh(){
   if(STATE.fetching)return;
-  STATE.fetching=true;
-  STATE.fStatus="loading";
-  STATE.fMsg="Fetching standings from MLB…";
-  render();
-
+  STATE.fetching=true; STATE.fStatus="loading"; STATE.fMsg="Fetching standings from MLB…"; render();
   try{
-    const url="https://statsapi.mlb.com/api/v1/standings?leagueId=103,104&season=2026&standingsTypes=regularSeason";
-    const res=await fetch(url);
-    if(!res.ok)throw new Error("MLB API returned "+res.status);
-    const data=await res.json();
-
-    var wins=initW();
-    var gp=0;
-    var n=0;
-
-    data.records.forEach(function(division){
-      division.teamRecords.forEach(function(record){
-        var id=record.team.id;
-        var name=MLB_ID[id];
-        if(name&&name in wins){
-          wins[name]=record.wins||0;
-          if(name==="Washington Nationals")gp=record.gamesPlayed||0;
-          n++;
-        }
-      });
-    });
-
-    if(n<20)throw new Error("Only got "+n+" teams — try again");
-
-    STATE.wins=wins;
-    STATE.gp=gp;
+    /* current totals — the number everything is built on */
+    var cur=await apiStandings();
+    STATE.cur=cur;
     STATE.lu=new Date().toISOString().slice(0,10);
-    saveState();
 
-    STATE.fetching=false;
-    STATE.fStatus="ok";
-    STATE.fMsg="✓ Updated "+n+" teams · "+gp+" GP · "+STATE.lu;
+    /* previous-day + last-7-day deltas — best effort; hidden if data isn't clean */
+    STATE.deltas={ day:{}, week:{}, dayOK:false, weekOK:false };
+    try{
+      var d1=await apiStandings(fmtDate(daysAgo(1)));  /* through yesterday      */
+      var d2=await apiStandings(fmtDate(daysAgo(2)));  /* through 2 days ago     */
+      var d8=await apiStandings(fmtDate(daysAgo(8)));  /* through 8 days ago     */
+      var day={},week={},okDay=true,okWeek=true;
+      TEAMS.forEach(function(t){
+        var dv1=(d1.w[t.n]||0)-(d2.w[t.n]||0);   /* wins on the most recent completed day */
+        var wv =(d1.w[t.n]||0)-(d8.w[t.n]||0);   /* wins over the last 7 completed days    */
+        if(dv1<0||dv1>3)okDay=false;
+        if(wv<0||wv>10)okWeek=false;
+        day[t.n]=dv1<0?0:dv1;
+        week[t.n]=wv<0?0:wv;
+      });
+      STATE.deltas.day=day; STATE.deltas.week=week;
+      STATE.deltas.dayOK=okDay; STATE.deltas.weekOK=okWeek;
+    }catch(e){ /* leave deltas hidden */ }
+
+    /* sanity flag: current wins should never be below the locked break number */
+    var bad=[];
+    TEAMS.forEach(function(t){ if((STATE.cur.w[t.n]||0)<t.bw) bad.push(t.n); });
+
+    saveState();
+    STATE.fetching=false; STATE.fStatus="ok";
+    STATE.fMsg = bad.length ? ("⚠ Synced, but "+bad.length+" team(s) read below their locked total — double-check "+bad[0])
+                            : ("✓ Standings updated · "+STATE.lu);
     render();
     setTimeout(function(){STATE.fStatus="";render();},7000);
-
   }catch(err){
-    STATE.fetching=false;
-    STATE.fStatus="err";
-    STATE.fMsg="Sync failed: "+err.message;
-    render();
+    STATE.fetching=false; STATE.fStatus="err"; STATE.fMsg="Sync failed: "+err.message; render();
     setTimeout(function(){STATE.fStatus="";render();},9000);
   }
 }
 
-function updateWin(tn,val){
-  STATE.wins[tn]=Math.max(0,Math.min(162,Number(val)||0));
-  saveState();render();
-}
+/* manual fallback: adjust a team's CURRENT total wins (used only if the API is ever wrong/unavailable) */
+function bumpWin(tn,val){ STATE.cur.w[tn]=Math.max(0,Math.min(200,Number(val)||0)); saveState(); render(); }
 
-/* ── UI COMPONENTS ─────────────────────────────────────────────── */
+/* ── SHARED UI ── */
 function statusBar(){
   if(!STATE.fStatus)return null;
   var styles={
     loading:{background:"rgba(37,54,80,.9)",border:"1px solid rgba(232,160,32,.3)",color:C.TX2},
     ok:     {background:"rgba(34,197,94,.1)",border:"1px solid rgba(34,197,94,.25)",color:"#86efac"},
-    err:    {background:"rgba(239,68,68,.1)",border:"1px solid rgba(239,68,68,.25)",color:"#fca5a5"},
+    err:    {background:"rgba(239,68,68,.1)",border:"1px solid rgba(239,68,68,.25)",color:"#fca5a5"}
   };
+  if(/^⚠/.test(STATE.fMsg))styles.ok={background:"rgba(245,158,11,.12)",border:"1px solid rgba(245,158,11,.3)",color:"#fcd34d"};
   var d=dv(Object.assign({borderRadius:8,padding:"9px 13px",marginBottom:12,fontSize:12,display:"flex",alignItems:"center",gap:8},styles[STATE.fStatus]));
   if(STATE.fStatus==="loading")d.appendChild(sp({width:7,height:7,borderRadius:"50%",background:C.G,flexShrink:0,display:"inline-block"}));
   d.appendChild(document.createTextNode(STATE.fMsg));
@@ -203,30 +267,18 @@ function refreshBtn(small){
     borderRadius:9,border:"none",
     cursor:STATE.fetching?"not-allowed":"pointer",
     background:"linear-gradient(135deg,"+C.G+",#b06a0a)",
-    color:C.N,fontSize:small?12:14,fontWeight:700,
-    letterSpacing:1,opacity:STATE.fetching?0.55:1,whiteSpace:"nowrap"
+    color:C.N,fontSize:small?12:14,fontWeight:700,letterSpacing:1,
+    opacity:STATE.fetching?0.55:1,whiteSpace:"nowrap"
   });
   b.onclick=doRefresh;
-  var icon=sp({});icon.textContent="↻";
+  var icon=sp({},"↻");
   if(STATE.fetching)Object.assign(icon.style,{display:"inline-block",animation:"spin 1s linear infinite"});
   b.appendChild(icon);
   b.appendChild(document.createTextNode(STATE.fetching?" SYNCING…":" REFRESH STANDINGS"));
   return b;
 }
 
-function paceLegend(){
-  var leg=dv({display:"flex",alignItems:"center",gap:14,marginBottom:12,padding:"7px 12px",background:C.N3,borderRadius:8,fontSize:11,color:C.TX3,flexWrap:"wrap"});
-  leg.appendChild(sp({fontWeight:600,color:C.TX2,marginRight:4},"Pace:"));
-  [[C.GR,"Ahead (>+1 win)"],[C.AM,"On pace (±1 win)"],[C.RD,"Behind (<−1 win)"]].forEach(function(pair){
-    var item=dv({display:"flex",alignItems:"center",gap:5});
-    item.appendChild(sp({width:8,height:8,borderRadius:"50%",background:pair[0],display:"inline-block",flexShrink:0}));
-    item.appendChild(document.createTextNode(pair[1]));
-    leg.appendChild(item);
-  });
-  return leg;
-}
-
-/* ── STANDINGS VIEW ────────────────────────────────────────────── */
+/* ── STANDINGS VIEW ── */
 function renderStandings(){
   var frag=document.createDocumentFragment();
 
@@ -235,129 +287,201 @@ function renderStandings(){
   var sl=dv({display:"flex",alignItems:"center",gap:11});
   sl.appendChild(sp({fontSize:20},"⚡"));
   var si=dv({});
-  si.appendChild(dv({fontWeight:900,fontSize:14,letterSpacing:1,color:C.G},"LIVE STANDINGS SYNC"));
-  si.appendChild(dv({fontSize:11,color:C.TX3,marginTop:2},"Direct from MLB Stats API · under 1 second"));
-  sl.appendChild(si);sc.appendChild(sl);
+  si.appendChild(dv({fontWeight:900,fontSize:14,letterSpacing:1,color:C.G},"LIVE SECOND-HALF SYNC"));
+  si.appendChild(dv({fontSize:11,color:C.TX3,marginTop:2},"First half locked at the All-Star break · second half straight from MLB"));
+  sl.appendChild(si); sc.appendChild(sl);
   var sr=dv({display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4});
   sr.appendChild(refreshBtn(false));
-  if(STATE.lu){var ld=dv({fontSize:11,color:C.TX2},"Last synced: ");ld.appendChild(sp({color:C.G,fontWeight:700},STATE.lu));sr.appendChild(ld);}
-  sc.appendChild(sr);frag.appendChild(sc);
+  if(STATE.lu){ var ld=dv({fontSize:11,color:C.TX2},"Last synced: "); ld.appendChild(sp({color:C.G,fontWeight:700},STATE.lu)); sr.appendChild(ld); }
+  sc.appendChild(sr); frag.appendChild(sc);
 
-  var sb=statusBar();if(sb)frag.appendChild(sb);
-  if(STATE.gp>0)frag.appendChild(paceLegend());
+  var sb=statusBar(); if(sb)frag.appendChild(sb);
 
-  /* season progress */
-  var pct=Math.min(1,STATE.gp/162);
-  var prog=dv({background:C.N3,border:"1px solid rgba(255,255,255,.07)",borderRadius:12,padding:"11px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14,gap:10,flexWrap:"wrap"});
-  var gpc=dv({textAlign:"center",minWidth:44});
-  gpc.appendChild(dv({fontWeight:900,fontSize:24,color:C.G,lineHeight:1},String(STATE.gp)));
-  gpc.appendChild(dv({fontSize:9,color:C.TX3,textTransform:"uppercase",letterSpacing:1,marginTop:2},"GP"));
-  prog.appendChild(gpc);prog.appendChild(dv({width:1,height:28,background:"rgba(255,255,255,.07)"}));
-  var bar=dv({flex:1,minWidth:110,margin:"0 12px"});
-  bar.appendChild(dv({fontSize:10,color:C.TX3,marginBottom:4},"Season Progress · "+Math.round(pct*100)+"%"));
-  var bt=dv({height:5,background:C.N4,borderRadius:99,overflow:"hidden"});
-  bt.appendChild(dv({height:"100%",background:"linear-gradient(90deg,"+C.G+","+C.G2+")",borderRadius:99,width:(pct*100)+"%"}));
-  bar.appendChild(bt);prog.appendChild(bar);
-  prog.appendChild(dv({width:1,height:28,background:"rgba(255,255,255,.07)"}));
-  var gpl=dv({textAlign:"center",minWidth:44});
-  gpl.appendChild(dv({fontWeight:900,fontSize:24,color:C.G,lineHeight:1},String(162-STATE.gp)));
-  gpl.appendChild(dv({fontSize:9,color:C.TX3,textTransform:"uppercase",letterSpacing:1,marginTop:2},"Left"));
-  prog.appendChild(gpl);frag.appendChild(prog);
+  /* legend */
+  var leg=dv({display:"flex",alignItems:"center",gap:14,marginBottom:12,padding:"7px 12px",background:C.N3,borderRadius:8,fontSize:11,color:C.TX3,flexWrap:"wrap"});
+  leg.appendChild(sp({},"🔥 hottest roster over the last 7 days"));
+  if(STATE.deltas.dayOK)leg.appendChild(sp({},"·  \u201CYesterday\u201D = your 4 teams\u2019 wins the prior day"));
+  frag.appendChild(leg);
 
+  /* section header */
   var hd=dv({fontWeight:900,fontSize:14,letterSpacing:2,color:C.TX2,marginBottom:10,display:"flex",alignItems:"center",gap:8},"STANDINGS ");
-  hd.appendChild(dv({flex:1,height:1,background:"rgba(255,255,255,.07)"}));frag.appendChild(hd);
+  hd.appendChild(dv({flex:1,height:1,background:"rgba(255,255,255,.07)"})); frag.appendChild(hd);
 
-  /* ranked players */
-  var ranked=DRAFT.map(function(p){return{name:p.name,teams:p.teams,total:tw(p,STATE.wins)};});
-  ranked.sort(function(a,b){return b.total-a.total;});
+  /* build + rank players */
+  var players=DRAFT2.map(function(p){
+    var fh=fhLocked(p.name), sh=shLive(p.name);
+    return {name:p.name, fh:fh, sh:sh, total:fh+sh, week:rosterDelta(p.name,STATE.deltas.week), day:rosterDelta(p.name,STATE.deltas.day)};
+  });
+  players.sort(function(a,b){ return b.total-a.total; });
+
+  /* hottest roster (7-day) — only if data is clean and someone is actually > 0 */
+  var hotMax=-1, hotNames={};
+  if(STATE.deltas.weekOK){ players.forEach(function(p){ if(p.week>hotMax)hotMax=p.week; }); if(hotMax>0)players.forEach(function(p){ if(p.week===hotMax)hotNames[p.name]=true; }); }
+
   var medals=["🥇","🥈","🥉"];
-
-  ranked.forEach(function(p,i){
+  players.forEach(function(p,i){
     var rkBg=i===0?"linear-gradient(135deg,#ffd700,#ffb300)":i===1?"linear-gradient(135deg,#c0c0c0,#909090)":i===2?"linear-gradient(135deg,#cd7f32,#a0522d)":C.N4;
     var rkCol=i===0?"#4a2e00":i===1?"#2a2a2a":i===2?"#4a2e00":C.TX2;
     var card=dv({background:i===0?"linear-gradient(135deg,rgba(232,160,32,.08),"+C.N2+")":C.N2,border:"1px solid "+(i===0?C.G:"rgba(255,255,255,.07)"),borderRadius:13,padding:"12px 15px",marginBottom:8,display:"grid",gridTemplateColumns:"40px 1fr auto",gap:11,alignItems:"center"});
+
     card.appendChild(dv({width:32,height:32,borderRadius:9,display:"flex",alignItems:"center",justifyContent:"center",fontSize:i<3?18:14,fontWeight:900,background:rkBg,color:rkCol,margin:"0 auto"},medals[i]!==undefined?medals[i]:String(i+1)));
+
     var info=dv({});
-    info.appendChild(dv({fontWeight:900,fontSize:17,letterSpacing:1,marginBottom:5},p.name));
+    var nameRow=dv({display:"flex",alignItems:"center",gap:7,marginBottom:4});
+    nameRow.appendChild(sp({fontWeight:900,fontSize:17,letterSpacing:1},p.name));
+    if(hotNames[p.name])nameRow.appendChild(sp({fontSize:15,title:"Hottest roster over the last 7 days"},"🔥"));
+    info.appendChild(nameRow);
+
+    /* first / second split line */
+    var split=dv({display:"flex",alignItems:"center",gap:10,fontSize:11,color:C.TX3,marginBottom:6,flexWrap:"wrap"});
+    var s1=dv({}); s1.appendChild(sp({},"1st half ")); s1.appendChild(sp({color:C.TX2,fontWeight:700,fontFamily:"monospace"},String(p.fh))); split.appendChild(s1);
+    var s2=dv({}); s2.appendChild(sp({},"2nd half ")); s2.appendChild(sp({color:C.G,fontWeight:700,fontFamily:"monospace"},"+"+p.sh)); split.appendChild(s2);
+    if(STATE.deltas.dayOK){ var s3=dv({}); s3.appendChild(sp({},"yesterday ")); s3.appendChild(sp({color:C.TX2,fontWeight:700,fontFamily:"monospace"},"+"+p.day)); split.appendChild(s3); }
+    info.appendChild(split);
+
+    /* second-half team chips (each team's second-half record) */
     var chips=dv({display:"flex",flexWrap:"wrap",gap:4});
-    p.teams.forEach(function(tn){
-      var td=gt(tn);if(!td)return;
-      var w=STATE.wins[tn]||0;
-      var chip=dv({display:"flex",alignItems:"center",gap:4,background:C.N4,borderRadius:6,padding:"3px 8px",fontSize:11,color:C.TX2,border:"1px solid rgba(255,255,255,.07)"});
-      var dot=paceDot(tn,STATE.wins,STATE.gp);if(dot)chip.appendChild(dot);
+    sh2Teams(p.name).forEach(function(tn){
+      var chip=dv({display:"flex",alignItems:"center",gap:5,background:C.N4,borderRadius:6,padding:"3px 8px",fontSize:11,color:C.TX2,border:"1px solid rgba(255,255,255,.07)"});
       chip.appendChild(document.createTextNode(tn));
-      chip.appendChild(sp({fontFamily:"monospace",fontWeight:700,color:C.TX,fontSize:12},String(w)));
-      if(STATE.gp>0){var pc=paceColor(tn,STATE.wins,STATE.gp);chip.appendChild(sp({fontSize:9,fontFamily:"monospace",color:pc||C.TX3},paceLabel(tn,STATE.wins,STATE.gp)));}
+      chip.appendChild(sp({fontFamily:"monospace",fontWeight:700,color:C.TX,fontSize:11},shWins(tn)+"-"+shLoss(tn)));
       chips.appendChild(chip);
     });
-    info.appendChild(chips);card.appendChild(info);
-    var sc2=dv({textAlign:"right"});
-    sc2.appendChild(dv({fontWeight:900,fontSize:36,color:C.G,lineHeight:1},String(p.total)));
-    sc2.appendChild(dv({fontSize:9,color:C.TX3,textTransform:"uppercase",letterSpacing:1,marginTop:1},"wins"));
-    card.appendChild(sc2);frag.appendChild(card);
+    info.appendChild(chips);
+    card.appendChild(info);
+
+    /* total */
+    var scr=dv({textAlign:"right"});
+    scr.appendChild(dv({fontWeight:900,fontSize:36,color:C.G,lineHeight:1},String(p.total)));
+    scr.appendChild(dv({fontSize:9,color:C.TX3,textTransform:"uppercase",letterSpacing:1,marginTop:1},"total wins"));
+    card.appendChild(scr);
+    frag.appendChild(card);
+  });
+
+  /* ── BOTTOM SECTION 1: Second-half team standings (live double-check) ── */
+  frag.appendChild(sectionHeader("SECOND-HALF TEAM STANDINGS · ALL MLB"));
+  frag.appendChild(dv({fontSize:11,color:C.TX3,marginBottom:8},"Every team's record since the break (current total minus the break snapshot). A quick read on who\u2019s carrying — and sinking — each roster."));
+  frag.appendChild(shTeamTable());
+
+  /* ── BOTTOM SECTION 2: First-half final standings (locked archive) ── */
+  frag.appendChild(sectionHeader("FIRST-HALF FINAL STANDINGS · LOCKED"));
+  frag.appendChild(dv({fontSize:11,color:C.TX3,marginBottom:8},"Where each team finished the first half (All-Star break, Jul 2026). These are the frozen numbers behind every first-half score above."));
+  frag.appendChild(fhArchive());
+
+  return frag;
+}
+
+function sectionHeader(txt){
+  var hd=dv({fontWeight:900,fontSize:13,letterSpacing:2,color:C.TX2,margin:"22px 0 4px",display:"flex",alignItems:"center",gap:8},txt+" ");
+  hd.appendChild(dv({flex:1,height:1,background:"rgba(255,255,255,.07)"}));
+  return hd;
+}
+
+/* All 30 teams ranked by second-half wins, with the owner who drafted them */
+function shTeamTable(){
+  var rows=TEAMS.map(function(t){ return {n:t.n, w:shWins(t.n), l:shLoss(t.n), owner:SH_OWNER[t.n]||null}; });
+  rows.sort(function(a,b){
+    if(b.w!==a.w)return b.w-a.w;
+    if(a.l!==b.l)return a.l-b.l;
+    return a.n<b.n?-1:1;
+  });
+  var wrap=dv({background:C.N2,border:"1px solid rgba(255,255,255,.07)",borderRadius:11,overflow:"hidden"});
+  var tbl=mk("table",{fontSize:12});
+  var thead=mk("thead");var htr=mk("tr",{background:C.N3});
+  [["Team","left"],["2H W","center"],["2H L","center"],["Pct","center"],["Owner","left"]].forEach(function(h){
+    htr.appendChild(th({textAlign:h[1],padding:"8px 12px",color:C.TX3,fontSize:10,letterSpacing:1,textTransform:"uppercase",fontWeight:700},h[0]));
+  });
+  thead.appendChild(htr);tbl.appendChild(thead);
+  var tb=mk("tbody");
+  rows.forEach(function(r,i){
+    var tr=mk("tr",{borderTop:"1px solid rgba(255,255,255,.05)",background:i%2?"transparent":"rgba(255,255,255,.015)"});
+    tr.appendChild(td({padding:"7px 12px",color:C.TX,fontWeight:600},r.n));
+    tr.appendChild(td({padding:"7px 12px",textAlign:"center",fontFamily:"monospace",color:C.G,fontWeight:700},String(r.w)));
+    tr.appendChild(td({padding:"7px 12px",textAlign:"center",fontFamily:"monospace",color:C.TX2},String(r.l)));
+    var g=r.w+r.l, pct=g?(r.w/g):0;
+    tr.appendChild(td({padding:"7px 12px",textAlign:"center",fontFamily:"monospace",color:C.TX3},g?pct.toFixed(3).replace(/^0/,""):"—"));
+    var oc=td({padding:"7px 12px"});
+    if(r.owner)oc.appendChild(sp({color:C.G,fontWeight:600},r.owner));
+    else oc.appendChild(sp({color:C.TX3},"undrafted"));
+    tr.appendChild(oc);
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);wrap.appendChild(tbl);return wrap;
+}
+
+/* First-half final standings, grouped by division (static / locked) */
+function fhArchive(){
+  var grid=dv({display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))",gap:8});
+  DIVS.forEach(function(dname){
+    var teams=TEAMS.filter(function(t){return t.d===dname;}).slice().sort(function(a,b){ if(b.bw!==a.bw)return b.bw-a.bw; return a.bl-b.bl; });
+    var card=dv({background:C.N2,border:"1px solid rgba(255,255,255,.07)",borderRadius:11,padding:"11px 13px"});
+    card.appendChild(dv({fontWeight:800,fontSize:11,letterSpacing:1,color:C.TX3,textTransform:"uppercase",marginBottom:7},dname));
+    teams.forEach(function(t){
+      var row=dv({display:"flex",justifyContent:"space-between",alignItems:"center",padding:"3px 0",fontSize:12});
+      row.appendChild(sp({color:C.TX2},t.n));
+      row.appendChild(sp({fontFamily:"monospace",color:C.TX,fontWeight:700},t.bw+"-"+t.bl));
+      card.appendChild(row);
+    });
+    grid.appendChild(card);
+  });
+  return grid;
+}
+
+/* ── WINS VIEW (sync + manual fallback for second-half teams) ── */
+function renderWins(){
+  var frag=document.createDocumentFragment();
+  var top=dv({display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6,flexWrap:"wrap",gap:8});
+  top.appendChild(dv({fontWeight:900,fontSize:14,letterSpacing:2,color:C.TX2},"SECOND-HALF WINS"));
+  top.appendChild(refreshBtn(true));
+  frag.appendChild(top);
+  frag.appendChild(dv({fontSize:11,color:C.TX3,marginBottom:12},"Refresh pulls live totals from MLB. The +/\u2212 buttons are a manual fallback only (they nudge a team\u2019s current total if the feed is ever wrong)."));
+  var sb=statusBar(); if(sb)frag.appendChild(sb);
+
+  DRAFT2.forEach(function(player){
+    frag.appendChild(dv({fontWeight:800,fontSize:12,letterSpacing:1,color:C.G,margin:"12px 0 6px"},player.name.toUpperCase()+" · +"+shLive(player.name)+" second-half wins"));
+    var grid=dv({display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))",gap:8});
+    player.teams.forEach(function(tn){
+      var t=TEAM_BY_NAME[tn]; if(!t)return;
+      var curW=STATE.cur.w[tn]||0, curL=STATE.cur.l[tn]||0;
+      var card=dv({background:C.N2,border:"1px solid rgba(255,255,255,.07)",borderRadius:11,padding:13});
+      card.appendChild(dv({fontWeight:900,fontSize:14,marginBottom:2},tn));
+      card.appendChild(dv({fontSize:10,color:C.TX3,marginBottom:8},t.d+" · break "+t.bw+"-"+t.bl+" · now "+curW+"-"+curL));
+
+      var big=dv({display:"flex",alignItems:"baseline",gap:6,marginBottom:8});
+      big.appendChild(sp({fontWeight:900,fontSize:26,color:C.G,fontFamily:"monospace",lineHeight:1},"+"+shWins(tn)));
+      big.appendChild(sp({fontSize:11,color:C.TX3},"2nd-half wins ("+shWins(tn)+"-"+shLoss(tn)+")"));
+      card.appendChild(big);
+
+      var ctrl=dv({display:"flex",alignItems:"center",gap:6});
+      var mb=mk("button",{width:29,height:29,borderRadius:6,border:"1px solid rgba(255,255,255,.07)",background:C.N4,color:C.TX,fontSize:17,cursor:"pointer",flexShrink:0},"\u2212");
+      mb.onclick=(function(t2){return function(){bumpWin(t2,(STATE.cur.w[t2]||0)-1);};})(tn);
+      var inp=document.createElement("input");
+      inp.type="number"; inp.min=0; inp.max=200; inp.value=curW;
+      Object.assign(inp.style,{flex:1,minWidth:0,background:C.N4,border:"1px solid rgba(255,255,255,.07)",borderRadius:6,color:C.TX,textAlign:"center",fontFamily:"monospace",fontSize:16,fontWeight:700,padding:4,outline:"none"});
+      inp.onchange=(function(t2,el){return function(){bumpWin(t2,el.value);};})(tn,inp);
+      var pb=mk("button",{width:29,height:29,borderRadius:6,border:"1px solid rgba(255,255,255,.07)",background:C.N4,color:C.TX,fontSize:17,cursor:"pointer",flexShrink:0},"+");
+      pb.onclick=(function(t2){return function(){bumpWin(t2,(STATE.cur.w[t2]||0)+1);};})(tn);
+      ctrl.appendChild(mb);ctrl.appendChild(inp);ctrl.appendChild(pb);
+      card.appendChild(dv({fontSize:9,color:C.TX3,marginBottom:3},"current total wins"));
+      card.appendChild(ctrl);
+      grid.appendChild(card);
+    });
+    frag.appendChild(grid);
   });
   return frag;
 }
 
-/* ── WINS VIEW ─────────────────────────────────────────────────── */
-function renderWins(){
-  var frag=document.createDocumentFragment();
-  var top=dv({display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12,flexWrap:"wrap",gap:8});
-  top.appendChild(dv({fontWeight:900,fontSize:14,letterSpacing:2,color:C.TX2},"UPDATE WINS"));
-  top.appendChild(refreshBtn(true));frag.appendChild(top);
-  var sb=statusBar();if(sb)frag.appendChild(sb);
-  if(STATE.gp>0)frag.appendChild(paceLegend());
-
-  var grid=dv({display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))",gap:8});
-  DRAFT.forEach(function(player){
-    player.teams.forEach(function(tn){
-      var td=gt(tn);if(!td)return;
-      var w=STATE.wins[tn]||0;
-      var col=paceColor(tn,STATE.wins,STATE.gp);
-      var card=dv({background:C.N2,border:"1px solid "+(col&&STATE.gp>0?col+"44":"rgba(255,255,255,.07)"),borderRadius:11,padding:13});
-      var th=dv({fontWeight:900,fontSize:14,marginBottom:2,display:"flex",alignItems:"center",gap:6});
-      var dot=paceDot(tn,STATE.wins,STATE.gp);if(dot)th.appendChild(dot);
-      th.appendChild(document.createTextNode(tn));card.appendChild(th);
-      var meta=dv({fontSize:10,color:C.TX3,marginBottom:8});
-      meta.appendChild(document.createTextNode(td.d+" · "));
-      meta.appendChild(sp({color:C.G},player.name));
-      if(STATE.gp>0)meta.appendChild(document.createTextNode(" · exp: "+((STATE.gp/162)*td.w).toFixed(1)));
-      card.appendChild(meta);
-      var ctrl=dv({display:"flex",alignItems:"center",gap:6});
-      var mb=mk("button",{width:29,height:29,borderRadius:6,border:"1px solid rgba(255,255,255,.07)",background:C.N4,color:C.TX,fontSize:17,cursor:"pointer",flexShrink:0},"−");
-      mb.onclick=(function(t){return function(){updateWin(t,STATE.wins[t]-1);};})(tn);
-      var inp=document.createElement("input");
-      inp.type="number";inp.min=0;inp.max=162;inp.value=w;
-      Object.assign(inp.style,{flex:1,minWidth:0,background:C.N4,border:"1px solid rgba(255,255,255,.07)",borderRadius:6,color:C.TX,textAlign:"center",fontFamily:"monospace",fontSize:18,fontWeight:700,padding:4,outline:"none"});
-      inp.onchange=(function(t,el){return function(){updateWin(t,el.value);};})(tn,inp);
-      var pb=mk("button",{width:29,height:29,borderRadius:6,border:"1px solid rgba(255,255,255,.07)",background:C.N4,color:C.TX,fontSize:17,cursor:"pointer",flexShrink:0},"+");
-      pb.onclick=(function(t){return function(){updateWin(t,STATE.wins[t]+1);};})(tn);
-      ctrl.appendChild(mb);ctrl.appendChild(inp);ctrl.appendChild(pb);card.appendChild(ctrl);
-      var bw=dv({marginTop:8});
-      var bl=dv({display:"flex",justifyContent:"space-between",fontSize:9,color:C.TX3,marginBottom:3});
-      bl.appendChild(sp({},w+" wins"));bl.appendChild(sp({},"Line: "+td.w));
-      if(STATE.gp>0)bl.appendChild(sp({color:col||C.TX3},paceLabel(tn,STATE.wins,STATE.gp)));
-      bw.appendChild(bl);
-      var bt=dv({height:4,background:C.N4,borderRadius:99,overflow:"hidden"});
-      var barC=col&&STATE.gp>0?"linear-gradient(90deg,"+col+","+col+"aa)":"linear-gradient(90deg,"+C.G+","+C.G2+")";
-      bt.appendChild(dv({height:"100%",borderRadius:99,width:Math.min(100,(w/td.w)*100)+"%",background:barC}));
-      bw.appendChild(bt);card.appendChild(bw);grid.appendChild(card);
-    });
-  });
-  frag.appendChild(grid);return frag;
-}
-
-/* ── MAIN RENDER ───────────────────────────────────────────────── */
+/* ── MAIN RENDER ── */
 function render(){
   var root=document.getElementById("root");
   root.innerHTML="";
   Object.assign(root.style,{background:C.N,minHeight:"100vh",display:"flex",flexDirection:"column"});
 
-  var hdr=dv({background:"linear-gradient(180deg,#060d15,"+C.N+")",borderBottom:"1px solid rgba(232,160,32,.25)",padding:"0 18px",display:"flex",alignItems:"center",justifyContent:"space-between"});
+  var hdr=dv({background:"linear-gradient(180deg,#060d15,"+C.N+")",borderBottom:"1px solid rgba(232,160,32,.25)",padding:"0 18px",display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap"});
   var logo=dv({width:36,height:36,borderRadius:9,background:"linear-gradient(135deg,"+C.G+",#b06a0a)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,fontWeight:900,color:C.N,marginRight:11},"W");
   var ti=dv({});
   ti.appendChild(dv({fontWeight:900,fontSize:17,letterSpacing:2},"MLB WIN POOL 2026"));
-  ti.appendChild(dv({fontSize:10,color:C.TX3,letterSpacing:1},"JOE · JIM · ROB · COOK · HEGE · CASSON · MADS"));
+  ti.appendChild(dv({fontSize:10,color:C.TX3,letterSpacing:1},"SECOND-HALF REDRAFT · JOE · JIM · ROB · COOK · HEGE · CASSON · MADS"));
   var left=dv({display:"flex",alignItems:"center",padding:"11px 0"});
   left.appendChild(logo);left.appendChild(ti);hdr.appendChild(left);
 
